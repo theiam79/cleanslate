@@ -40,8 +40,11 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ghcr.io/${{ github.repository }}/client:${{ github.ref_name }}, ghcr.io/${{ github.repository }}/client:latest
-          build-args: NEXT_PUBLIC_VERSION=${{ steps.variables.outputs.NEXT_PUBLIC_VERSION }}
-
+          build-args: |
+            NEXT_PUBLIC_VERSION=${{ steps.variables.outputs.NEXT_PUBLIC_VERSION }}
+            NEXT_PUBLIC_USE_OIDC=true
+            NEXT_PUBLIC_OIDC_BUTTON_LABEL=Login with SSO
+            
       - name: Build the authentication server and push it to the GitHub Container Registry
         uses: docker/build-push-action@v7.0.0
         with:
