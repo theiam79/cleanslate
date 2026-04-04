@@ -15,3 +15,5 @@ src/build
 src/out
 src/tsconfig-server.tsbuildinfo
 src/tsconfig.tsbuildinfo
+e2e/.auth-server.pid
+test-results
