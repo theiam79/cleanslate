@@ -2,6 +2,7 @@ import { css } from '@emotion/react'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { toast } from 'react-toastify'
+import { oidcEnabled } from '../../helpers/getOidcConfig'
 import { updateProfileOnCloud } from '../../helpers/profile/updateProfileOnCloud'
 import { useUser } from '../../hooks/useUser'
 import type { Profile } from '../../models/profile'
@@ -10,7 +11,7 @@ import { subheader } from './Settings'
 
 type props = { profile: Profile }
 
-export const Information: React.FC<props> = ({ profile }) => {
+export const InformationZone: React.FC<props> = ({ profile }) => {
   const user = useUser()
   const [showCalories, setShowCalories] = useState(() => {
     return profile.showCalories
@@ -40,7 +41,7 @@ export const Information: React.FC<props> = ({ profile }) => {
         Profile
       </div>
       <div className="ml5">
-        {info && (
+        {!oidcEnabled && info && (
           <>
             <strong className="mr5">
               {info[0] === '&' ? 'Username:' : 'Username:'}
@@ -54,28 +55,30 @@ export const Information: React.FC<props> = ({ profile }) => {
         <strong className="mr5">Version:</strong>
         {process.env.NEXT_PUBLIC_VERSION}
       </div>
-      <div className="ml5 mt5">
-        <strong className="mr5">API Token (Value):</strong>
-        {profile.apiToken}
+      {!oidcEnabled && (
+        <div className="ml5 mt5">
+          <strong className="mr5">API Token (Value):</strong>
+          {profile.apiToken}
 
-        <br />
+          <br />
 
-        <strong className="mr5">API Token (Last Regenerated):</strong>
-        {dayjs(profile.apiTokenLastRegenerated).format('MMM D, YYYY h:mm A')}
+          <strong className="mr5">API Token (Last Regenerated):</strong>
+          {dayjs(profile.apiTokenLastRegenerated).format('MMM D, YYYY h:mm A')}
 
-        <Explanation color="background">
-          <div>
-            To learn how to make an API request, view the{' '}
-            <a href="https://github.com/successible/cleanslate/blob/main/README.md#how-can-i-make-an-api-request-to-clean-slate">
-              README
-            </a>{' '}
-            and the{' '}
-            <a href="https://studio.apollographql.com/public/Clean-Slate/variant/current/home">
-              GraphQL schema.
-            </a>
-          </div>
-        </Explanation>
-      </div>
+          <Explanation color="background">
+            <div>
+              To learn how to make an API request, view the{' '}
+              <a href="https://github.com/successible/cleanslate/blob/main/README.md#how-can-i-make-an-api-request-to-clean-slate">
+                README
+              </a>{' '}
+              and the{' '}
+              <a href="https://studio.apollographql.com/public/Clean-Slate/variant/current/home">
+                GraphQL schema.
+              </a>
+            </div>
+          </Explanation>
+        </div>
+      )}
 
       <div
         css={subheader}
@@ -115,18 +118,8 @@ export const Information: React.FC<props> = ({ profile }) => {
       </div>
       <Explanation className="mt20 mb20" color="blue">
         <div>
-          <strong>Start Time:</strong> Control when the day starts. Default is
-          midnight (12:00 AM).
-        </div>
-      </Explanation>
-      <Explanation className="mt20 mb20" color="yellow">
-        <div>
-          <strong>Warning:</strong> If you change Start Time, logs can be hidden
-          or vanish on the first day of the change. Example: You open the app at
-          10:00 AM and you change the time to 6:00 PM. Logs will only be shown{' '}
-          <strong>starting</strong> at 6:00 PM of that day. Any logs added
-          between 10:00 PM and 6:00 PM will either be hidden or simply added and
-          later removed.
+          <strong>Start Time:</strong> Control when day starts and ends.
+          Default: Midnight (12:00 AM)
         </div>
       </Explanation>
       <div className="fr ml5">

@@ -9,12 +9,14 @@ WORKDIR /app
 
 COPY package.json .
 COPY pnpm-lock.yaml .
+COPY pnpm-workspace.yaml .
 
-RUN ["npm", "install", "pnpm", "-g"]
+RUN ["npm", "install", "pnpm", "-g", "--allow-scripts=pnpm"]
 RUN ["pnpm", "install", "--frozen-lockfile", "--prod"]
 
 COPY src/tsconfig.json tsconfig.json
 COPY src/tsconfig-server.json tsconfig-server.json
+COPY src/oidc.ts oidc.ts
 COPY src/server.ts server.ts  
 
 RUN [ "npx", "tsc", "-p", "tsconfig-server.json"]

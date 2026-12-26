@@ -14,7 +14,9 @@ services:
       retries: 10
 
   graphql-server:
-    image: hasura/graphql-engine:latest
+    build:
+      context: ..
+      dockerfile: Dockerfile.graphql
     restart: unless-stopped
     container_name: e2e-graphql-server
     ports:
@@ -30,6 +32,9 @@ services:
         condition: service_healthy
 
   authelia:
+    networks:
+      default:
+        aliases: [auth.localhost]
     image: authelia/authelia:latest
     restart: unless-stopped
     container_name: e2e-authelia
@@ -38,7 +43,38 @@ services:
     volumes:
       - ./authelia/configuration.yml:/config/configuration.yml:ro
       - ./authelia/users_database.yml:/config/users_database.yml:ro
-      - ./authelia/server.crt:/config/server.crt:ro
-      - ./authelia/server.key:/config/server.key:ro
+      - ./.tls/server.crt:/config/server.crt:ro
+      - ./.tls/server.key:/config/server.key:ro
     environment:
       AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET: insecure_hmac_secret_for_testing_only_do_not_use_in_production
+
+  auth:
+    build:
+      context: ..
+      dockerfile: Dockerfile.server
+    environment:
+      DOMAIN: localhost
+      AUTH_MODE: oidc
+      HASURA_GRAPHQL_ADMIN_SECRET: e2e-secret
+      JWT_SIGNING_SECRET: e2e-jwt-signing-secret-that-is-long-enough
+      OIDC_ISSUER_URL: https://auth.localhost:9091
+      OIDC_CLIENT_ID: cleanslate
+      OIDC_CLIENT_SECRET: cleanslate-test-secret
+      NODE_EXTRA_CA_CERTS: /fixture.crt
+    volumes:
+      - ./.tls/server.crt:/fixture.crt:ro
+
+  client:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_USE_OIDC: 'true'
+        NEXT_PUBLIC_VERSION: oidc-test
+
+  proxy:
+    image: caddy:2
+    ports:
+      - '127.0.0.1:443:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro

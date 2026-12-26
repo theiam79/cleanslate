@@ -13,7 +13,8 @@ RUN npm install -g npm@latest
 
 COPY package.json .
 COPY pnpm-lock.yaml .
-RUN ["npm", "install", "pnpm", "-g"]
+COPY pnpm-workspace.yaml .
+RUN ["npm", "install", "pnpm", "-g", "--allow-scripts=pnpm"]
 RUN ["pnpm", "install", "--frozen-lockfile", "--prod"]
 
 # Copy over the folders and files from /src needed to build Clean Slate
@@ -51,6 +52,10 @@ ARG NEXT_PUBLIC_LOGIN_WITH_GITHUB="no"
 ARG NEXT_PUBLIC_LOGIN_WITH_GOOGLE="no"
 ARG NEXT_PUBLIC_REACT_SENTRY_DSN="no"
 ARG NEXT_PUBLIC_USE_FIREBASE="false"
+ARG NEXT_PUBLIC_USE_OIDC="false"
+ARG NEXT_PUBLIC_OIDC_BUTTON_LABEL="Login with SSO"
+ENV NEXT_PUBLIC_USE_OIDC=$NEXT_PUBLIC_USE_OIDC
+ENV NEXT_PUBLIC_OIDC_BUTTON_LABEL=$NEXT_PUBLIC_OIDC_BUTTON_LABEL
 ARG NEXT_PUBLIC_VERSION
 
 ENV NEXT_PUBLIC_FIREBASE_CONFIG=$NEXT_PUBLIC_FIREBASE_CONFIG

@@ -38,13 +38,9 @@ if [ "$USE_OIDC" = "yes" ]; then
     echo "Error: OIDC_CLIENT_ID is required when OIDC is enabled."
     exit 1
   fi
-  read -p "Enter OIDC_CLIENT_SECRET: " OIDC_CLIENT_SECRET
-  read -p "Enter OIDC_REDIRECT_URI [https://$DOMAIN/auth/oidc/callback]: " OIDC_REDIRECT_URI
-  OIDC_REDIRECT_URI=${OIDC_REDIRECT_URI:-https://$DOMAIN/auth/oidc/callback}
-  read -p "Enter OIDC_SCOPES [openid profile email]: " OIDC_SCOPES
-  OIDC_SCOPES=${OIDC_SCOPES:-openid profile email}
-  read -p "Enter OIDC_ID_CLAIM [sub]: " OIDC_ID_CLAIM
-  OIDC_ID_CLAIM=${OIDC_ID_CLAIM:-sub}
+  read -s -p "Enter OIDC_CLIENT_SECRET: " OIDC_CLIENT_SECRET
+  echo
+  if [ -z "$OIDC_CLIENT_SECRET" ]; then exit 1; fi
   read -p "Enter OIDC login button label [Login with SSO]: " OIDC_BUTTON_LABEL
   OIDC_BUTTON_LABEL=${OIDC_BUTTON_LABEL:-Login with SSO}
 fi
@@ -55,6 +51,7 @@ HASURA_ADMIN_SECRET=$(uuidgen)
 POSTGRES_PASSWORD=$(uuidgen)
 
 # Write to .env file
+umask 077
 cat <<EOF > .env
 AUTHENTICATION_SERVER_PORT=$AUTH_PORT
 CLIENT_PORT=$CLIENT_PORT
@@ -70,14 +67,14 @@ EOF
 
 if [ "$USE_OIDC" = "yes" ]; then
   cat <<EOF >> .env
+AUTH_MODE=oidc
+PULL_POLICY=build
+IMAGE_PREFIX=local/cleanslate
 NEXT_PUBLIC_USE_OIDC=true
 NEXT_PUBLIC_OIDC_BUTTON_LABEL=$OIDC_BUTTON_LABEL
 OIDC_ISSUER_URL=$OIDC_ISSUER_URL
 OIDC_CLIENT_ID=$OIDC_CLIENT_ID
 OIDC_CLIENT_SECRET=$OIDC_CLIENT_SECRET
-OIDC_REDIRECT_URI=$OIDC_REDIRECT_URI
-OIDC_SCOPES=$OIDC_SCOPES
-OIDC_ID_CLAIM=$OIDC_ID_CLAIM
 EOF
 fi
 

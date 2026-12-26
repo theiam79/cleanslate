@@ -8,6 +8,7 @@ import { validateToken } from '../helpers/validateToken'
 
 export const useAuthentication = (offline: boolean) => {
   React.useEffect(() => {
+    if (oidcEnabled) return
     if (!offline && firebaseEnabled) {
       // The happy path that occurs on production
       firebase.auth().onAuthStateChanged(async (userAuth) => {
@@ -15,11 +16,6 @@ export const useAuthentication = (offline: boolean) => {
           await validateToken(userAuth)
         }
       })
-    } else if (!offline && oidcEnabled) {
-      const jwt = localStorage.getItem('JWT')
-      if (jwt) {
-        getStore().dispatch('updateUser', { token: 'oidc' })
-      }
     } else {
       if (getToken()) {
         getStore().dispatch('updateUser', { token: getToken() })

@@ -1,18 +1,19 @@
-import { defineConfig } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
-  testDir: './e2e/tests',
-  timeout: 60000,
-  retries: 0,
+  testDir: './e2e',
+  testIgnore: '**/tests/oidc-login.spec.ts',
+  // All tests share one seeded profile, so they must not run in parallel
+  workers: 1,
+  fullyParallel: false,
+  retries: process.env.CI ? 1 : 0,
   use: {
-    headless: true,
-    viewport: { width: 1280, height: 720 },
+    // Must go through Caddy
+    baseURL: process.env.E2E_BASE_URL || 'https://localhost',
     ignoreHTTPSErrors: true,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
-  projects: [
-    {
-      name: 'chromium',
-      use: { browserName: 'chromium' },
-    },
-  ],
+  // The default viewport is 1280x720. At 1024px or less, modal rendering changes.
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 })

@@ -1,3 +1,6 @@
+import { oidcEnabled } from '../helpers/getOidcConfig'
+import { getStore } from '../helpers/getStore'
+import { watchSession } from '../helpers/oidcSession'
 import 'firebase/compat/auth'
 import firebase from 'firebase/compat/app'
 import { useEffect, useState } from 'react'
@@ -10,7 +13,6 @@ import {
 import { getLoginStatus } from '../helpers/getLoginStatus'
 import { isLoadedUser } from '../helpers/isLoadedUser'
 import { useAuthentication } from '../hooks/useAuthentication'
-import { useOidcCallback } from '../hooks/useOidcCallback'
 import { useOffline } from '../hooks/useOffline'
 import { useOfflineStatus } from '../hooks/useOfflineStatus'
 import { useUser } from '../hooks/useUser'
@@ -26,17 +28,25 @@ const Index = () => {
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
+    if (oidcEnabled)
+      return watchSession((authenticated) => {
+        getStore().dispatch(
+          'updateUser',
+          authenticated ? { token: 'oidc' } : null
+        )
+        setMounted(true)
+      })
     setMounted(true)
   }, [])
 
   useOffline()
-  useOidcCallback()
   useAuthentication(offline)
 
   return (
     <>
       {mounted ? (
-        (isLoadedUser(user) && firebaseEnabled) || getLoginStatus() ? (
+        (!oidcEnabled && isLoadedUser(user) && firebaseEnabled) ||
+        getLoginStatus() ? (
           <App />
         ) : (
           <Login />

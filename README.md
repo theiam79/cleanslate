@@ -34,7 +34,7 @@ Here, we list all the changes that Clean Slate has gone through in each version.
 
 You do not!
 
-We maintain a free instance at [cleanslate.sh](https://cleanslate.sh). It offers free accounts with social login via Firebase. For example, "Login with Google". Currently, we support login with Apple, Facebook, GitHub, and Google.
+We maintain an instance at [cleanslate.sh](https://cleanslate.sh) with free accounts. We support Login with Apple, GitHub, and Google.
 
 ## How is Clean Slate licensed?
 
@@ -42,11 +42,10 @@ Clean Slate is licensed under Apache 2.0 and is open source!
 
 ## How do I host Clean Slate?
 
-For the vast majority of users, hosting Clean Slate is straightforward. You just need a Linux server with Bash, Git, Docker, and Docker Compose. On it, you will run two bash scripts: `configuration.sh` and `deploy.sh`. The first collects environmental variables and makes a `Caddyfile` and `.env`. The second clones down the repository and does one of two things. Which one exactly depends on the authentication system you choose.
+For the vast majority of users, hosting Clean Slate is straightforward. You just need a Linux server with Bash, Git, Docker, and Docker Compose. On it, you will run two bash scripts: `configuration.sh` and `deploy.sh`. The first collects environmental variables and makes a `Caddyfile` and `.env`. The second clones down the repository and does one of two things. Which one depends on the authentication system you choose.
 
 1. Local Authentication (Default & Easy). Pulls the images (and PostgreSQL). Starts Caddy.
-2. OIDC Authentication (Moderate). Pulls the images (and PostgreSQL). Starts Caddy. Requires an external OIDC provider (e.g. Authelia, Keycloak, Authentik).
-3. Firebase Authentication (Complex). Builds the images locally (except PostgreSQL). Starts Caddy.
+2. Firebase Authentication (Complex). Builds the images locally (except PostgreSQL). Starts Caddy.
 
 This method of deployment is laid on in detail in the six steps below. (Using Firebase itself is laid out in a later section). However, if you are an advanced user, and you wish to run the images directly, you can! This is great for people who use Coolify, Kubernetes, and so on. Just refer to the [docker-compose.yml](https://github.com/successible/cleanslate/blob/main/docker-compose.yml) and [configuration.sh](https://github.com/successible/cleanslate/blob/main/configuration.sh). These two files will outline stuff like:
 
@@ -55,13 +54,13 @@ This method of deployment is laid on in detail in the six steps below. (Using Fi
 - What your reverse proxy needs to do.
 - And so on.
 
-Pair this knowledge with steps #4 to #6 (below), and you will be good to go!
+Pair this knowledge with steps #4 through #6 (below), and you will be good to go!
 
 If that all sounds very confusing, this method of deployment is not for you! Stick with a basic Linux server and the six steps below:
 
-1. Run `git clone https://github.com/successible/cleanslate` on your server. `cd` inside the newly created folder called `cleanslate`. Check that Docker and Docker Compose have been installed. Make sure to install both from the official website [^1]. That is because the copies bundled with your distribution is likely out of date.
+1. Run `git clone https://github.com/successible/cleanslate` on your server. `cd` inside the newly created folder called `cleanslate`. Check that Docker and Docker Compose have been installed. Make sure to install both from the official website [^1]. That is because the versions bundled with your distribution are likely out of date.
 
-2. Run `bash configuration.sh` to generate a `.env` file and `Caddyfile` file. You will need the `uuid-runtime` package for this to work. Edit the contents as desired. The `.env` file will have the values unique to your instance. Do not share this file, as some of these values are secret. The `Caddyfile` configures Caddy, which is a reverse proxy. Caddy will serve Clean Slate over `https`. Clean Slate requires `https` to work. For Caddy to work, you need a FQDN and have Port `80` open (temporarily). That way, Caddy will succeed in Let's Encrypt certificate generation. You can close Port `80` with your firewall, such as `ufw`, after that. You can use another reverse proxy, like `nginx` if desired. As for your firewall: Clean Slate only needs Port `443` open to work.
+2. Run `bash configuration.sh` to generate a `.env` file and `Caddyfile` file. You will need the `uuid-runtime` package for this to work. Edit the contents as desired. The `.env` file will have the values unique to your instance. Do not share this file, as some of these values are secret. The `Caddyfile` configures Caddy, which is a reverse proxy. Caddy will serve Clean Slate over `https`. Clean Slate requires `https` to work. For Caddy to work, you need a FQDN and have Port `80` open (temporarily). That way, Caddy will succeed in Let's Encrypt certificate generation. You can close Port `80` with your firewall, such as `ufw`, after that. If you want rate limiting, you should integrate Fail2Ban. You can also use another reverse proxy, like `nginx` if desired. As for your firewall: Clean Slate only needs Port `443` open to work.
 
 3. Run `git pull origin main; bash deploy.sh`. This script will pull down from the images and start four servers on `localhost` via Docker Compose. It will also start Caddy. If you do not like any of these behaviors, such as running PostgreSQL in a container, not a problem! Just modify [deploy.sh](https://github.com/successible/cleanslate/blob/main/deploy.sh) and [docker-compose.yml](https://github.com/successible/cleanslate/blob/main/docker-compose.yml). These are the files used to deploy Clean Slate.
 
@@ -69,7 +68,7 @@ If that all sounds very confusing, this method of deployment is not for you! Sti
 
 5. You can now log in to `https://example.com` with that token. Make sure to change `example` to value of your actual domain.
 
-6. To deploy the newest version of Clean Slate, run `git pull origin main; bash deploy.sh` again. Remember to check [GitHub Releases](https://github.com/successible/cleanslate/releases) before you deploy. There is a lag of twenty minutes between each release and the images being built and available. If you are using Firebase (rare), the newest version with be the `HEAD` of `main` instead. That is because the image must be built locally on your own server.
+6. To deploy the newest version of Clean Slate, run `git pull origin main; bash deploy.sh` again. Remember to check [GitHub Releases](https://github.com/successible/cleanslate/releases) before you deploy. There is a lag of about twenty minutes between each release and the images being built and available. If you are using Firebase (rare), the newest version with be the `HEAD` of `main` instead. That is because the image must be built locally on your own server.
 
 ## How can I make an API request to Clean Slate?
 
@@ -144,61 +143,15 @@ type Barcode = {
 
 Clean Slate was built around delegating authentication to Firebase. Firebase is a very secure authentication service maintained by Google. It is our default recommendation for any instance of Clean Slate with more than a few users. Consult the `Using Firebase` section (below) for how to set up Firebase with Clean Slate.
 
-However, Firebase is too complex for the most common hosting scenario. That is a privacy-focused user who wants to host Clean Slate for their personal use. Hence, our default authentication system, `apiToken`, is much simpler. There is no username or password and no need for your server to send email. Instead, we use very long tokens (uuid4) stored as plain text in the `apiToken` column in the database. Because each token is very long and generated randomly, they are very secure. And if you ever need to change the value of the `apiToken`, you can just use the Hasura Console. If you would rather not use the `apiToken` system, you can use OIDC or Firebase instead.
-
-### Optional: Authentication via OIDC
-
-OIDC (OpenID Connect) authentication lets you use an external identity provider such as [Authelia](https://www.authelia.com/), [Keycloak](https://www.keycloak.org/), or [Authentik](https://goauthentik.io/). This is ideal for self-hosted users who already run an identity provider and want features like single sign-on, 2FA, or centralized user management — without relying on Firebase or Google.
-
-To set up OIDC:
-
-1. Register Clean Slate as a client in your OIDC provider. You will need:
-   - **Client ID**: e.g. `cleanslate`
-   - **Client Secret**: a randomly generated secret
-   - **Redirect URI**: `https://<your-domain>/auth/oidc/callback`
-   - **Allowed Scopes**: `openid profile email`
-   - **Grant Type**: `authorization_code`
-   - **Token Endpoint Auth Method**: `client_secret_post`
-
-2. Run `bash configuration.sh` and answer `yes` when asked to enable OIDC. It will prompt you for the issuer URL, client ID, client secret, and other settings. These are written to your `.env` file.
-
-3. Alternatively, add these values to your `.env` manually:
-
-```bash
-NEXT_PUBLIC_USE_OIDC=true
-NEXT_PUBLIC_OIDC_BUTTON_LABEL='Login with SSO'
-OIDC_ISSUER_URL='https://auth.example.com'
-OIDC_CLIENT_ID='cleanslate'
-OIDC_CLIENT_SECRET='<your-client-secret>'
-OIDC_REDIRECT_URI='https://example.com/auth/oidc/callback'
-OIDC_SCOPES='openid profile email'
-OIDC_ID_CLAIM='sub'
-```
-
-4. Deploy with `bash deploy.sh`. The login page will show a single SSO button. Clicking it redirects to your OIDC provider. After authentication, the user is redirected back and logged in automatically. Profiles are created on first login — no manual setup in the Hasura Console is needed.
-
-**Environment variable reference:**
-
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `NEXT_PUBLIC_USE_OIDC` | Yes | `false` | Set to `true` to enable OIDC |
-| `OIDC_ISSUER_URL` | Yes | — | Your provider's issuer URL (used for discovery) |
-| `OIDC_CLIENT_ID` | Yes | — | Client ID registered with your provider |
-| `OIDC_CLIENT_SECRET` | Yes | — | Client secret |
-| `OIDC_REDIRECT_URI` | No | `https://<DOMAIN>/auth/oidc/callback` | Callback URL |
-| `OIDC_SCOPES` | No | `openid profile email` | Requested scopes |
-| `OIDC_ID_CLAIM` | No | `sub` | ID token claim used as user identifier |
-| `NEXT_PUBLIC_OIDC_BUTTON_LABEL` | No | `Login with SSO` | Login button text |
-
-> Note: OIDC, Firebase, and apiToken authentication are mutually exclusive. Only enable one at a time.
+However, Firebase is too complex for the most common hosting scenario. That is a privacy-focused user who wants to host Clean Slate for their personal use. Hence, our default authentication system, `apiToken`, is much simpler. There is no username or password and no need for your server to send email. Instead, we use very long tokens (uuid4) stored as plain text in the `apiToken` column in the database. Because each token is very long and generated randomly, they are very secure. And if you ever need to change the value of the `apiToken`, you can just use the Hasura Console. If you would rather not use the `apiToken` system, you will need to use Firebase instead.
 
 ### Optional: Authentication via Firebase
 
-Firebase needs to be configured in three places:
+Firebase is configured in three places:
 
-- Your local machine (Local)
-- Your production server (Production)
-- The Firebase console (Web)
+1. Your local machine (Local)
+2. Your production server (Production)
+3. The Firebase console (Web)
 
 Here is how you do it:
 
@@ -237,7 +190,6 @@ Here is how you do it:
 ```bash
 NEXT_PUBLIC_FIREBASE_CONFIG='{"apiKey":"<XXX>","appId":"<XXX>","authDomain":"<XXX>","messagingSenderId":"<XXX>","projectId":"<XXX>","storageBucket":"<XXX>"}'
 NEXT_PUBLIC_LOGIN_WITH_APPLE='true'
-NEXT_PUBLIC_LOGIN_WITH_FACEBOOK='true'
 NEXT_PUBLIC_LOGIN_WITH_GITHUB='true'
 NEXT_PUBLIC_LOGIN_WITH_GOOGLE='true'
 NEXT_PUBLIC_USE_FIREBASE='true'
@@ -252,30 +204,67 @@ Run Clean Slate locally, make changes, and then submit a pull request on GitHub!
 
 > Note: Clean Slate is written in [React](https://reactjs.org) and [TypeScript](https://www.typescriptlang.org), with [Next.js](https://github.com/vercel/next.js) as the framework. It uses [Hasura](https://hasura.io) as the backend and [PostgreSQL](https://www.postgresql.org) as the database.
 
-Here is how to run Clean Slate locally:
+Broadly speaking, there are two ways to run Clean Slate locally.
 
-- Install the following and make sure Docker Desktop is running:
-  - [Git](https://git-scm.com/downloads)
-  - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-  - [Caddy](https://caddyserver.com/docs/install).
-  - [Hasura CLI](https://hasura.io/docs/latest/hasura-cli/commands/hasura_console/)
-  - [Node.js (LTS)](https://nodejs.org/en/)
-  - [pnpm](https://pnpm.io/installation)
-  - [Caddy](https://caddyserver.com/)
-  - [jq](https://jqlang.org/download/)
+The first is by installing everything on your local machine directly.
 
-- Run `pnpm dev` after cloning down the repository. This will spin up these servers:
-  - Hasura (API): `http://localhost:8080`.
-  - Hasura (Console): `http://localhost:9695`.
-  - Next.js: `http://localhost:3000`.
-  - PostgreSQL: `http://localhost:1270`
+- [Git](https://git-scm.com/downloads)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+- [Caddy](https://caddyserver.com/docs/install).
+- [Hasura CLI](https://hasura.io/docs/latest/hasura-cli/commands/hasura_console/)
+- [Node.js (LTS)](https://nodejs.org/en/)
+- [pnpm](https://pnpm.io/installation)
+- [Caddy](https://caddyserver.com/)
+- [jq](https://jqlang.org/download/)
 
-- Navigate to `https://localhost` and login with token `22140ebd-0d06-46cd-8d44-aff5cb7e7101`.
+Run `pnpm dev` after cloning down the repository and starting Docker Desktop. This will spin up these servers:
+
+- Hasura (API): `http://localhost:8080`.
+- Hasura (Console): `http://localhost:9695`.
+- Next.js: `http://localhost:3000`.
+- PostgreSQL: `http://localhost:1270`
+
+Navigate to `https://localhost` and login with token `22140ebd-0d06-46cd-8d44-aff5cb7e7101`.
 
 > Note: To run Clean Slate with Firebase, do all the `Local` and `Web` outlined above. Install [jq](https://jqlang.github.io/jq/download/) locally. Finally, tweak the development command. Run `export FIREBASE='true'; pnpm dev` instead.
 
 > Note: To test the deployment process, run `git pull origin main; bash deploy.sh`. Make sure to create the `.env` (below) and `Caddyfile` with `bash configuration.sh`
 
-> Note: To test Clean Slate on a mobile device, install `ngrok`. Run `ngrok http --host-header localhost https://localhost:443` in another terminal.
+> Note: To test Clean Slate on a mobile device, we recommend `ngrok`. Run `ngrok http --host-header localhost https://localhost:443` in another terminal.
+
+You can also run Clean Slate locally using Dev Containers. The configuration for these is located in the `.devcontainer` folder. When opening your IDE, it should auto-detect that you can open it in a dev container. At this point, it will start creation of the container. The initialization will then create the `cleanslate` network for the containers.
+
+Finally, when inside the container:
+
+- Use the devcontainer script (`pnpm dev-container`) to launch it locally. (This is a dev container specific implementation of `pnpm dev`).
+
+- After running `pnpm dev-container`, you can access it at [https://localhost:8443].
+
+> Note: If you're using Podman, heads up! Make sure you have configured [docker compatibility](https://podman-desktop.io/docs/migrating-from-docker/managing-docker-compatibility). Also, make sure that your Podman machine has at least eight gigabytes of memory.
 
 [^1]: https://docs.docker.com/engine/install/
+
+### Testing
+
+#### Unit Tests
+
+```shell
+$ pnpm run test
+```
+
+### E2E Tests
+
+> [!IMPORTANT]
+> These tests make use of [Playwright](https://playwright.dev/). After doing `pnpm i`, you must also run `pnpm run e2e:install`. This installs the chromium browser Playwright.
+
+Run all E2E Tests
+
+```shell
+$ pnpm run e2e
+```
+
+Run Smoke Tests
+
+```shell
+$ pnpm run e2e:smoke
+```

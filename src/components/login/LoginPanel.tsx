@@ -29,9 +29,13 @@ export const LoginPanel = () => {
         <h1 style={{ fontSize: '1.8rem' }} className="mt50 mb20 tcenter">
           Clean Slate ❤️
         </h1>
-        {isBrowser() && firebaseEnabled && <FirebaseLoginButtons />}
         {isBrowser() && oidcEnabled && <OidcLoginButton />}
-        {isBrowser() && !firebaseEnabled && !oidcEnabled && <TokenLoginButtons />}
+        {isBrowser() && !oidcEnabled && firebaseEnabled && (
+          <FirebaseLoginButtons />
+        )}
+        {isBrowser() && !oidcEnabled && !firebaseEnabled && (
+          <TokenLoginButtons />
+        )}
       </div>
     </div>
   )

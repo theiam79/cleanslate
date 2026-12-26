@@ -1,0 +1,6 @@
+https://localhost {
+  tls internal
+  reverse_proxy /auth/* auth:3001
+  reverse_proxy /v1/graphql graphql-server:8080
+  reverse_proxy client:3000
+}

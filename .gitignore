@@ -15,5 +15,19 @@ src/build
 src/out
 src/tsconfig-server.tsbuildinfo
 src/tsconfig.tsbuildinfo
-e2e/.auth-server.pid
-test-results
+.pnpm-store
+.Trash-*
+
+# IDE
+.zed
+.vscode
+
+# Playwright output
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+!e2e/Caddyfile
+e2e/.tls/
+.session-test-*/

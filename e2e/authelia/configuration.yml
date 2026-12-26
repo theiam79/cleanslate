@@ -70,14 +70,23 @@ identity_providers:
           ePLFLh3cOeyKu+1KrWQ3giO6AEVJ/ETKYzuHX8pRQESc7Ns+S025N+NCc65phFcS
           LtmWhWP+sgg9cG/nfebgXtc=
           -----END PRIVATE KEY-----
+    authorization_policies:
+      members:
+        default_policy: deny
+        rules:
+          - policy: one_factor
+            subject: 'group:users'
     clients:
       - client_id: 'cleanslate'
         client_name: 'Clean Slate'
         client_secret: '$pbkdf2-sha512$310000$4PbdhNMBm5dDpKS9WTW0nQ$NC6Gy2A2ufY7CyJZPN.1LP/UMa346tfpG/NBiy.6AORrhtZRn9/iMyXyzRGhJFWEhU2rVxGPbJ9eGZSyM17wig'
         public: false
-        authorization_policy: 'one_factor'
+        authorization_policy: 'members'
+        require_pkce: true
+        pkce_challenge_method: S256
+        consent_mode: implicit
         redirect_uris:
-          - 'http://localhost:3001/auth/oidc/callback'
+          - 'https://localhost/auth/oidc/callback'
         scopes:
           - 'openid'
           - 'profile'

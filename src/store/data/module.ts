@@ -1,5 +1,6 @@
 import { produce } from 'immer'
 import { profileKey } from '../../helpers/constants'
+import { oidcEnabled } from '../../helpers/getOidcConfig'
 import { isBrowser } from '../../helpers/isBrowser'
 import { addBasicFoodsToProfile } from '../../helpers/profile/addBasicFoodsToProfile'
 import { Profile } from '../../models/profile'
@@ -17,7 +18,7 @@ const updateAndCacheProfile = (state: Readonly<CleanslateSlices>) => {
     draft.data.profiles = profileWithBasicsFoods
   })
 
-  if (isBrowser()) {
+  if (isBrowser() && !oidcEnabled) {
     localStorage.setItem(profileKey, JSON.stringify(profileWithBasicsFoods))
   }
 
