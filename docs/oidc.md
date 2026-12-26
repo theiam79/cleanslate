@@ -17,3 +17,9 @@ An opaque Secure HttpOnly cookie references a one-hour in-memory session. The se
 ## Tests
 
 See [the test guide](../e2e/README.md). Use a separate database for integration tests. Back up the database before applying upstream migrations.
+
+## Maintaining the fork
+
+Enable Actions in the fork. Pushes to oidc-auth and PRs targeting it run the OIDC checks. Publish only after review by tagging the tested branch tip with vX.Y.Z-oidc.N. The tag workflow reruns the checks and publishes versioned client and authentication-server images under ghcr.io/theiam79/cleanslate. Pair them with the equivalent upstream GraphQL release. Do not assume a matching release exists for an arbitrary upstream main commit.
+
+GitHub loads scheduled workflows from the default branch. To activate the daily release check while keeping main as default, install only .github/workflows/oidc-sync.yml on main and allow Actions to create PRs. The schedule proposes stable releases without modifying oidc-auth. Merge with a merge commit. Confirm CI ran on the proposed merge before approval. If bot events do not start CI, push a reviewed update to the proposal branch. If PR creation fails after a branch was pushed, open a PR from the existing sync branch. For upstream workflow changes that the Actions token cannot push, merge the upstream release manually. Do not publish a release until migrations and identity changes are reviewed.

@@ -1,0 +1,33 @@
+name: OIDC checks
+on:
+  pull_request:
+    branches: [oidc-auth]
+  push:
+    branches: [oidc-auth]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@10.34.10
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc -p src --noEmit
+      - run: pnpm exec biome check src --diagnostic-level=error
+      - run: bash e2e/session.sh
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: echo '127.0.0.1 auth.localhost' | sudo tee -a /etc/hosts
+      - run: bash e2e/setup.sh
+      - run: pnpm exec playwright test --config playwright.oidc.config.ts
+      - if: always()
+        run: bash e2e/teardown.sh

@@ -3,10 +3,16 @@ name: Tag
 on:
   push:
     tags:
-      - "v*.*.*"
+      - "v*.*.*-oidc.*"
 
 jobs:
+  checks:
+    uses: ./.github/workflows/oidc.yml
+    permissions:
+      contents: read
   Tag:
+    needs: checks
+    if: github.repository == 'theiam79/cleanslate'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -39,8 +45,10 @@ jobs:
           file: Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ghcr.io/${{ github.repository }}/client:${{ github.ref_name }}, ghcr.io/${{ github.repository }}/client:latest
-          build-args: NEXT_PUBLIC_VERSION=${{ steps.variables.outputs.NEXT_PUBLIC_VERSION }}
+          tags: ghcr.io/${{ github.repository }}/client:${{ github.ref_name }}
+          build-args: |
+            NEXT_PUBLIC_VERSION=${{ steps.variables.outputs.NEXT_PUBLIC_VERSION }}
+            NEXT_PUBLIC_USE_OIDC=true
 
       - name: Build the authentication server and push it to the GitHub Container Registry
         uses: docker/build-push-action@v7.4.0
@@ -49,14 +57,5 @@ jobs:
           file: Dockerfile.server
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ghcr.io/${{ github.repository }}/authentication-server:${{ github.ref_name }}, ghcr.io/${{ github.repository }}/authentication-server:latest
+          tags: ghcr.io/${{ github.repository }}/authentication-server:${{ github.ref_name }}
           build-args: NEXT_PUBLIC_VERSION=${{ steps.variables.outputs.NEXT_PUBLIC_VERSION }}
-
-      - name: Build the graphql server and push it to the GitHub Container Registry
-        uses: docker/build-push-action@v7.4.0
-        with:
-          context: .
-          file: Dockerfile.graphql
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ghcr.io/${{ github.repository }}/graphql-server:${{ github.ref_name }}, ghcr.io/${{ github.repository }}/graphql-server:latest
