@@ -29,5 +29,7 @@ jobs:
       - run: echo '127.0.0.1 auth.localhost' | sudo tee -a /etc/hosts
       - run: bash e2e/setup.sh
       - run: pnpm exec playwright test --config playwright.oidc.config.ts
+      - if: failure()
+        run: docker compose -p cleanslate-oidc-test -f e2e/docker-compose.yml ps -a
       - if: always()
         run: bash e2e/teardown.sh

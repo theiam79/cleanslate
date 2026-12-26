@@ -5,7 +5,7 @@ server:
     key: /config/server.key
 
 log:
-  level: debug
+  level: warn
 
 authentication_backend:
   file:

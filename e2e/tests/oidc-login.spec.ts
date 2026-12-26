@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 async function signIn(page: Page, user: string) {
   await page.goto('/')
@@ -10,7 +10,7 @@ async function signIn(page: Page, user: string) {
 
 async function profile(page: Page) {
   await page.waitForURL('https://localhost/')
-  await expect(page.locator('#oidc-login-button')).toHaveCount(0)
+  await expect(page.locator('#Shell')).toBeVisible({ timeout: 15000 })
   return page.evaluate(async () => {
     const session = await fetch('/auth/oidc/session', { method: 'POST' })
     if (!session.ok) throw Error('Missing session')
@@ -44,10 +44,9 @@ test('same browser sees only the current profile across login, logout and reload
   expect(first.rows).toEqual([{ authId: first.authId }])
   await page.reload()
   expect((await profile(page)).authId).toBe(first.authId)
-  await page.evaluate(async () => {
-    const result = await fetch('/auth/oidc/logout', { method: 'POST' })
-    if (!result.ok) throw Error('Sign-out failed')
-  })
+  await page.locator('#openMenu').click()
+  await page.locator('#logout').click()
+  await expect(page.locator('#oidc-login-button')).toBeVisible()
   expect(
     (
       await page.request.post('/auth/oidc/session', {
