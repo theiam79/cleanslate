@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 async function signIn(page: Page, user: string) {
-  await page.goto('/')
+  console.log('Starting login for', user)
   await page.locator('#oidc-login-button').click()
   await page.locator('#username-textfield').fill(user)
   await page.locator('#password-textfield').fill('testpassword')
@@ -9,7 +9,7 @@ async function signIn(page: Page, user: string) {
 }
 
 async function profile(page: Page) {
-  await page.waitForURL('https://localhost/')
+  await page.waitForURL('https://localhost/', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('#Shell')).toBeVisible({ timeout: 15000 })
   return page.evaluate(async () => {
     const session = await fetch('/auth/oidc/session', { method: 'POST' })
@@ -38,14 +38,18 @@ test('same browser sees only the current profile across login, logout and reload
   page,
   context,
 }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
   await signIn(page, 'testuser')
   const first = await profile(page)
   expect(first.authId).toMatch(/^oidc:/)
   expect(first.rows).toEqual([{ authId: first.authId }])
-  await page.reload()
+  await page.reload({ waitUntil: 'domcontentloaded' })
   expect((await profile(page)).authId).toBe(first.authId)
   await page.locator('#openMenu').click()
-  await page.locator('#logout').click()
+  await Promise.all([
+    page.waitForEvent('domcontentloaded'),
+    page.locator('#logout').click(),
+  ])
   await expect(page.locator('#oidc-login-button')).toBeVisible()
   expect(
     (

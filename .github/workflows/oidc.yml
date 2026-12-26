@@ -25,7 +25,7 @@ jobs:
       - run: pnpm exec tsc -p src --noEmit
       - run: pnpm exec biome check src --diagnostic-level=error
       - run: bash e2e/session.sh
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --only-shell chromium
       - run: echo '127.0.0.1 auth.localhost' | sudo tee -a /etc/hosts
       - run: bash e2e/setup.sh
       - run: pnpm exec playwright test --config playwright.oidc.config.ts
